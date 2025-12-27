@@ -1,0 +1,287 @@
+% ============================================
+% PRACTICA 5: CONTROL EN ESPACIO DE ESTADOS
+% ============================================
+\chapter{Control en Espacio de Estados}
+\label{chap:espacio_estados}
+
+% ============================================
+\section{Objetivos}
+% ============================================
+
+El objetivo de esta practica es disenar controladores en espacio de estados con realimentacion de estados y observador. Los objetivos especificos son:
+
+\begin{itemize}
+    \item Disenar accion proporcional-integral en espacio de estados.
+    \item Verificar controlabilidad y observabilidad del sistema.
+    \item Disenar un observador de estados (estimador de Luenberger).
+    \item Implementar el control con observador en simulacion.
+    \item Evaluar la robustez del diseno ante condiciones iniciales erroneas.
+\end{itemize}
+
+% ============================================
+\section{Fundamentos Teoricos}
+% ============================================
+
+\subsection{Representacion en Espacio de Estados}
+
+Un sistema lineal en espacio de estados se describe como \cite{ogata}:
+
+\begin{equation}
+\dot{x} = Ax + Bu, \quad y = Cx + Du
+\end{equation}
+
+donde $x \in \mathbb{R}^n$ son los estados, $u$ la entrada y $y$ la salida.
+
+\subsection{Controlabilidad}
+
+Un sistema es controlable si es posible llevar cualquier estado inicial a cualquier estado final mediante una entrada adecuada. La condicion es:
+
+\begin{equation}
+\text{rank}(\mathcal{C}) = \text{rank}([B \quad AB \quad A^2B \quad \cdots \quad A^{n-1}B]) = n
+\end{equation}
+
+\subsection{Observabilidad}
+
+Un sistema es observable si es posible determinar el estado a partir de las mediciones de salida. La condicion es:
+
+\begin{equation}
+\text{rank}(\mathcal{O}) = \text{rank}\begin{bmatrix} C \\ CA \\ \vdots \\ CA^{n-1} \end{bmatrix} = n
+\end{equation}
+
+\subsection{Realimentacion de Estados con Accion Integral}
+
+Para eliminar el error en estado estacionario, se aumenta el sistema con estados integrales:
+
+\begin{equation}
+\begin{bmatrix} \dot{x} \\ \dot{x}_i \end{bmatrix} = 
+\begin{bmatrix} A & 0 \\ -C & 0 \end{bmatrix}
+\begin{bmatrix} x \\ x_i \end{bmatrix} + 
+\begin{bmatrix} B \\ 0 \end{bmatrix} u
+\end{equation}
+
+La ley de control es $u = -K_x x - K_i x_i$, donde las ganancias se calculan con el comando \texttt{place}.
+
+\subsection{Observador de Luenberger}
+
+El observador estima los estados no medibles:
+
+\begin{equation}
+\dot{\hat{x}} = A\hat{x} + Bu + L(y - C\hat{x}) = (A-LC)\hat{x} + Bu + Ly
+\end{equation}
+
+La ganancia $L$ se calcula para que los polos de $A-LC$ sean mas rapidos que los del controlador.
+
+% ============================================
+\section{Ejercicio 1: Controlador PI en Espacio de Estados}
+\label{sec:p5_ejercicio1}
+% ============================================
+
+\subsection{Verificacion de Controlabilidad}
+
+\begin{lstlisting}[caption={Verificacion de controlabilidad}]
+Co = ctrb(A, B);
+rank_Co = rank(Co);
+fprintf('Rango de controlabilidad: %d\n', rank_Co);
+\end{lstlisting}
+
+\textbf{Resultado:} El sistema tiene rango de controlabilidad igual a $n$, por lo que es \textbf{CONTROLABLE}.
+
+\subsection{Sistema Aumentado}
+
+\begin{lstlisting}[caption={Sistema aumentado con accion integral}]
+% Matrices aumentadas
+A_a = [A, zeros(n, 1); -C, 0];
+B_a = [B; 0];
+\end{lstlisting}
+
+\subsection{Ubicacion de Polos}
+
+Los polos deseados en lazo cerrado se seleccionan basandose en el diseno de la practica 3:
+
+\begin{lstlisting}[caption={Diseno de ganancias}]
+% Polos deseados (de practica 3)
+CLP = [-0.5 + 4.1j, -0.5 - 4.1j, -0.717];
+
+% Calcular ganancias
+K_a = place(A_a, B_a, CLP);
+Kx = K_a(1:n);   % Ganancia de estados
+Ki = K_a(n+1);   % Ganancia integral
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../5. Espacio de Estados/resultados/fig_diseno_controlador_ss.png}
+    \caption{Diseno del controlador en espacio de estados.}
+    \label{fig:diseno_controlador_ss}
+\end{figure}
+
+% ============================================
+\section{Ejercicio 2: Observador de Estados}
+\label{sec:p5_ejercicio2}
+% ============================================
+
+\subsection{Verificacion de Observabilidad}
+
+\begin{lstlisting}[caption={Verificacion de observabilidad}]
+Ob = obsv(A, C);
+rank_Ob = rank(Ob);
+fprintf('Rango de observabilidad: %d\n', rank_Ob);
+\end{lstlisting}
+
+\textbf{Resultado:} El sistema tiene rango de observabilidad igual a $n$, por lo que es \textbf{OBSERVABLE}.
+
+\subsection{Diseno del Observador}
+
+Los polos del observador se ubican 10 veces mas rapidos que los del controlador:
+
+\begin{lstlisting}[caption={Diseno del observador}]
+% Polos del observador (10x mas rapidos)
+polos_obs = 10 * CLP(1:n);
+
+% Calcular ganancia L
+L = place(A', C', polos_obs)';
+\end{lstlisting}
+
+\subsection{Convergencia del Observador}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../5. Espacio de Estados/resultados/fig_observador_convergencia.png}
+    \caption{Convergencia del observador de estados.}
+    \label{fig:observador_convergencia}
+\end{figure}
+
+% ============================================
+\section{Ejercicio 3: Simulacion Completa}
+\label{sec:p5_ejercicio3}
+% ============================================
+
+\subsection{Sistema Controlado con Observador}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../5. Espacio de Estados/resultados/fig_simulacion_completa.png}
+    \caption{Simulacion del sistema controlado con observador.}
+    \label{fig:simulacion_completa}
+\end{figure}
+
+\subsection{Robustez ante Condiciones Iniciales}
+
+Se prueba el sistema con condiciones iniciales del observador muy diferentes a las reales:
+
+\begin{lstlisting}[caption={Prueba de robustez}]
+x0_real = [0; 0];      % Estado real
+x_hat0 = [-1; -1];     % Estimacion inicial erronea
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../5. Espacio de Estados/resultados/fig_robustez_observador.png}
+    \caption{Robustez del observador ante condiciones iniciales erroneas.}
+    \label{fig:robustez_observador}
+\end{figure}
+
+\textbf{Observacion:} Aunque la estimacion inicial es incorrecta, el observador converge rapidamente y el sistema se controla correctamente.
+
+% ============================================
+\section{Ejercicio 4: Implementacion en el Bicopter}
+\label{sec:p5_ejercicio4}
+% ============================================
+
+\subsection{Resultados de Control}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../5. Espacio de Estados/resultados/fig_control_bicopter_ss.png}
+    \caption{Control del bicopter en espacio de estados.}
+    \label{fig:control_bicopter_ss}
+\end{figure}
+
+% ============================================
+\section{Resultados y Discusion}
+% ============================================
+
+\subsection{Matrices del Controlador}
+
+\begin{table}[H]
+    \centering
+    \caption{Ganancias del controlador en espacio de estados}
+    \label{tab:ganancias_ss}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Parametro} & \textbf{Valor} \\
+        \midrule
+        $K_x$ & $[0.4531, \quad 0.0578]$ \\
+        $K_i$ & $-37.63$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Matriz del Observador}
+
+\begin{table}[H]
+    \centering
+    \caption{Ganancia del observador}
+    \label{tab:ganancia_observador}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Parametro} & \textbf{Valor} \\
+        \midrule
+        $L$ & $[1.002 \times 10^4; \quad -3008]^T$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Autovalores del Observador}
+
+El observador de estados se diseña para que sea mucho más rápido que el controlador. Los autovalores (polos) del observador se calculan como los eigenvalores de la matriz $A - LC$:
+
+\begin{table}[H]
+    \centering
+    \caption{Autovalores del observador versus controlador}
+    \label{tab:autovalores_observador}
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Tipo} & \textbf{Autovalor 1} & \textbf{Autovalor 2} \\
+        \midrule
+        Observador & $-5.0 + 41.0j$ & $-5.0 - 41.0j$ \\
+        Controlador & $-0.5 + 4.1j$ & $-0.5 - 4.1j$ \\
+        Ratio (obs/ctrl) & $10.0 \times$ & $10.0 \times$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\textbf{Interpretacion:} El observador tiene sus polos exactamente 10 veces más alejados del origen que los polos del controlador. Esto garantiza que la dinámica de estimación sea suficientemente rápida comparada con la dinámica del sistema controlado, de modo que los errores de estimación converjan rápidamente a cero.
+
+\subsection{Metricas de Rendimiento}
+
+\begin{table}[H]
+    \centering
+    \caption{Metricas del control en espacio de estados}
+    \label{tab:metricas_ss}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Metrica} & \textbf{Valor} \\
+        \midrule
+        RMSE & 0.249 rad \\
+        Error maximo & 0.515 rad \\
+        IAE & 8.312 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% ============================================
+\section{Conclusiones}
+% ============================================
+
+En esta practica se ha demostrado:
+
+\begin{enumerate}
+    \item El sistema bicopter es controlable y observable.
+    \item El diseno en espacio de estados con accion integral elimina el error en estado estacionario.
+    \item El observador de Luenberger permite estimar los estados no medibles.
+    \item La separacion entre la dinamica del controlador y del observador garantiza robustez.
+    \item El sistema es robusto ante condiciones iniciales erroneas del observador.
+\end{enumerate}
+
+El control en espacio de estados proporciona un marco teorico poderoso para el diseno de sistemas de control avanzados \cite{friedland}.

@@ -1,0 +1,292 @@
+% ============================================
+% PRACTICA 2: IDENTIFICACION DEL SISTEMA
+% ============================================
+\chapter{Identificacion del Sistema}
+\label{chap:identificacion}
+
+% ============================================
+\section{Objetivos}
+% ============================================
+
+El objetivo de esta practica es identificar el modelo dinamico del bicopter mediante tecnicas de identificacion de sistemas. Los objetivos especificos son:
+
+\begin{itemize}
+    \item Generar senales de excitacion PRBS (Pseudo-Random Binary Signal).
+    \item Adquirir datos de entrada-salida del sistema.
+    \item Identificar funciones de transferencia con diferentes ordenes.
+    \item Validar los modelos identificados mediante analisis de polos, ceros y respuesta.
+    \item Obtener representacion en espacio de estados del sistema.
+\end{itemize}
+
+% ============================================
+\section{Fundamentos Teoricos}
+% ============================================
+
+\subsection{Identificacion de Sistemas}
+
+La identificacion de sistemas consiste en obtener un modelo matematico a partir de datos experimentales de entrada-salida. El proceso general incluye \cite{ljung}:
+
+\begin{enumerate}
+    \item \textbf{Diseno del experimento:} Seleccion de la senal de excitacion.
+    \item \textbf{Adquisicion de datos:} Medicion de entrada y salida.
+    \item \textbf{Seleccion de estructura:} Eleccion del orden del modelo.
+    \item \textbf{Estimacion de parametros:} Ajuste del modelo a los datos.
+    \item \textbf{Validacion:} Verificacion de la calidad del modelo.
+\end{enumerate}
+
+\subsection{Senales PRBS}
+
+Las senales PRBS (Pseudo-Random Binary Signal) son ideales para identificacion porque:
+
+\begin{itemize}
+    \item Tienen un espectro de frecuencia aproximadamente plano.
+    \item Son faciles de generar y reproducir.
+    \item Excitan el sistema en un amplio rango de frecuencias.
+\end{itemize}
+
+En MATLAB, se generan mediante la funcion \texttt{idinput}:
+
+\begin{lstlisting}[caption={Generacion de senal PRBS}]
+% Generar PRBS con N muestras
+u_prbs = idinput(N, 'prbs', [0 1], [-0.3, 0.3]);
+\end{lstlisting}
+
+\subsection{Funciones de Transferencia}
+
+Una funcion de transferencia de orden $n$ con $m$ ceros se expresa como:
+
+\begin{equation}
+G(s) = \frac{b_m s^m + b_{m-1} s^{m-1} + \cdots + b_0}{s^n + a_{n-1} s^{n-1} + \cdots + a_0}
+\end{equation}
+
+El comando \texttt{tfest} de MATLAB permite estimar los coeficientes a partir de datos experimentales \cite{sysid}.
+
+% ============================================
+\section{Ejercicio 1: Generacion de Senal PRBS}
+\label{sec:p2_ejercicio1}
+% ============================================
+
+\subsection{Configuracion del Experimento}
+
+Se configuran los parametros del experimento de identificacion:
+
+\begin{lstlisting}[caption={Parametros del experimento}]
+Ts = 0.01;              % Periodo de muestreo [s]
+N = 5000;               % Numero de muestras
+t = (0:N-1)' * Ts;      % Vector de tiempo
+\end{lstlisting}
+
+\subsection{Generacion de la Senal PRBS}
+
+\begin{lstlisting}[caption={Generacion de PRBS}]
+% Parametros PRBS
+prbs_levels = [-0.3, 0.3];  % Niveles de la senal [rad]
+
+% Generar PRBS
+u_prbs = idinput(N, 'prbs', [0 1], prbs_levels);
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../2. Identificacion/resultados/fig_prbs_signal.png}
+    \caption{Senal PRBS generada para identificacion.}
+    \label{fig:prbs_signal}
+\end{figure}
+
+\subsection{Datos de Entrada-Salida}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../2. Identificacion/resultados/fig_datos_io.png}
+    \caption{Datos de entrada (PRBS) y salida del sistema.}
+    \label{fig:datos_io}
+\end{figure}
+
+% ============================================
+\section{Ejercicio 2: Identificacion de Funcion de Transferencia}
+\label{sec:p2_ejercicio2}
+% ============================================
+
+\subsection{Division de Datos}
+
+Los datos se dividen en conjuntos de identificacion (70\%) y validacion (30\%):
+
+\begin{lstlisting}[caption={Division de datos}]
+N_id = round(0.7 * N);
+data_id = iddata(y_id, u_id, Ts);
+data_val = iddata(y_val, u_val, Ts);
+\end{lstlisting}
+
+\subsection{Identificacion con Diferentes Ordenes}
+
+Se prueban modelos con diferentes estructuras:
+
+\begin{lstlisting}[caption={Identificacion de modelos}]
+% Modelo 1: 2 polos, 1 cero
+G_2p1z = tfest(data_id, 2, 1);
+
+% Modelo 2: 2 polos, 0 ceros
+G_2p0z = tfest(data_id, 2, 0);
+
+% Modelo 3: 8 polos, 7 ceros (sobreajuste)
+G_8p7z = tfest(data_id, 8, 7);
+\end{lstlisting}
+
+\subsection{Comparacion de Modelos}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../2. Identificacion/resultados/fig_comparacion_modelos.png}
+    \caption{Comparacion de modelos identificados con diferentes ordenes.}
+    \label{fig:comparacion_modelos}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Indice FIT de los modelos identificados (datos de validacion)}
+    \label{tab:fit_modelos}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Modelo} & \textbf{FIT (\%)} \\
+        \midrule
+        2 polos, 1 cero (seleccionado) & \textbf{90.24} \\
+        2 polos, 0 ceros & 29.67 \\
+        3 polos, 2 ceros & 90.24 \\
+        8 polos, 7 ceros (sobreajuste) & $-94.29$ \\
+        Espacio de estados (n=2) & 28.52 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\textbf{Justificacion de seleccion:} El modelo de 2 polos y 1 cero se selecciona como optimo por:
+
+\begin{itemize}
+    \item Buen ajuste con FIT = 90.24\%
+    \item Simplicidad: bajo orden reduce complejidad computacional
+    \item Robustez: evita sobreajuste (ver modelo 8p7z con FIT negativo indicando sobreajuste)
+    \item Rendimiento equivalente al modelo 3p2z con menor complejidad
+    \item Idoneidad para diseno de controladores
+\end{itemize}
+
+\subsection{Analisis de Sobreajuste}
+
+La tabla anterior demuestra claramente el problema del sobreajuste:\begin{itemize}
+    \item El modelo de 8 polos y 7 ceros obtiene un FIT negativo ($-94.29\%$) en validacion, lo que indica que su prediccion es peor que simplemente usar la media de los datos.
+    \item Aunque puede ajustar bien los datos de entrenamiento, generaliza muy mal a datos nuevos.
+    \item El modelo 2p1z alcanza el mismo rendimiento (90.24\%) que el modelo mas complejo 3p2z, justificando el uso del modelo mas simple.
+\end{itemize}
+
+% ============================================
+\section{Ejercicio 3: Validacion del Modelo}
+\label{sec:p2_ejercicio3}
+% ============================================
+
+\subsection{Mapa de Polos y Ceros}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../2. Identificacion/resultados/fig_polos_ceros.png}
+    \caption{Mapa de polos y ceros de los modelos identificados.}
+    \label{fig:polos_ceros}
+\end{figure}
+
+\subsection{Respuesta al Escalon}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../2. Identificacion/resultados/fig_respuesta_escalon.png}
+    \caption{Respuesta al escalon del modelo identificado.}
+    \label{fig:respuesta_escalon_id}
+\end{figure}
+
+\subsection{Diagrama de Bode}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../2. Identificacion/resultados/fig_bode_identificacion.png}
+    \caption{Diagrama de Bode del modelo identificado.}
+    \label{fig:bode_identificacion}
+\end{figure}
+
+\subsection{Analisis Espectral}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../2. Identificacion/resultados/fig_analisis_espectral.png}
+    \caption{Comparacion entre metodo espectral (SPA) y parametrico (tfest).}
+    \label{fig:analisis_espectral}
+\end{figure}
+
+% ============================================
+\section{Ejercicio 4: Espacio de Estados}
+\label{sec:p2_ejercicio4}
+% ============================================
+
+\subsection{Identificacion en Espacio de Estados}
+
+Se utiliza \texttt{ssest} para identificar directamente un modelo en espacio de estados:
+
+\begin{lstlisting}[caption={Identificacion en espacio de estados}]
+n_estados = 2;
+sys_ss = ssest(data_id, n_estados);
+[A, B, C, D] = ssdata(sys_ss);
+\end{lstlisting}
+
+\subsection{Comparacion TF vs SS}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../2. Identificacion/resultados/fig_tf_vs_ss.png}
+    \caption{Comparacion entre modelos en funcion de transferencia y espacio de estados.}
+    \label{fig:tf_vs_ss}
+\end{figure}
+
+% ============================================
+\section{Resultados y Discusion}
+% ============================================
+
+\subsection{Modelo Identificado}
+
+El modelo seleccionado (2 polos, 1 cero) tiene la forma:
+
+\begin{equation}
+G(s) = \frac{b_1 s + b_0}{s^2 + a_1 s + a_0}
+\end{equation}
+
+Los coeficientes del modelo identificado son:
+
+\begin{equation}
+G(s) = \frac{0.8016s + 0.4150}{s^2 + 1.758s + 12.30}
+\end{equation}
+
+Con polos en $-0.879 \pm 3.395j$ (frecuencia natural $\omega_n = 3.51$ rad/s, amortiguamiento $\zeta = 0.25$) y un cero en $s = -0.518$.
+
+\subsection{Matrices del Espacio de Estados}
+
+El modelo en espacio de estados tiene la forma:
+
+\begin{equation}
+\dot{x} = Ax + Bu, \quad y = Cx + Du
+\end{equation}
+
+Las matrices $A$, $B$, $C$, $D$ se guardan para uso en practicas posteriores.
+
+% ============================================
+\section{Conclusiones}
+% ============================================
+
+En esta practica se ha logrado:
+
+\begin{enumerate}
+    \item Generar senales PRBS adecuadas para identificacion.
+    \item Identificar modelos de diferentes ordenes y comparar su rendimiento.
+    \item Seleccionar el modelo optimo (2 polos, 1 cero) basandose en:
+    \begin{itemize}
+        \item Indice FIT en datos de validacion.
+        \item Simplicidad del modelo (principio de parsimonia).
+        \item Robustez (evitar sobreajuste).
+    \end{itemize}
+    \item Obtener representacion en espacio de estados para control avanzado.
+\end{enumerate}
+
+El modelo identificado sera utilizado en las siguientes practicas para el diseno de controladores.

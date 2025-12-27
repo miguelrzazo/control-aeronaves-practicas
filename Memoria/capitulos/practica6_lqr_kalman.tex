@@ -1,0 +1,387 @@
+% ============================================
+% PRACTICA 6: LQR Y FILTRO DE KALMAN
+% ============================================
+\chapter{LQR y Filtro de Kalman}
+\label{chap:lqr_kalman}
+
+% ============================================
+\section{Objetivos}
+% ============================================
+
+El objetivo de esta practica es disenar controladores optimos mediante el Regulador Cuadratico Lineal (LQR) y observadores de estados mediante el Filtro de Kalman. Los objetivos especificos son:
+
+\begin{itemize}
+    \item Disenar un controlador LQR con accion integral.
+    \item Comprender el compromiso entre velocidad de respuesta y esfuerzo de control.
+    \item Disenar un Filtro de Kalman considerando ruido de proceso y medicion.
+    \item Combinar controlador y observador en un LQG Tracker.
+    \item Evaluar el rendimiento ante perturbaciones de diferentes frecuencias.
+    \item Implementar el control LQG en el bicopter.
+\end{itemize}
+
+% ============================================
+\section{Fundamentos Teoricos}
+% ============================================
+
+\subsection{Motivacion}
+
+El diseno de controladores mediante asignacion de polos (practica anterior) presenta varios problemas:
+
+\begin{itemize}
+    \item La ubicacion de polos no siempre es intuitiva.
+    \item Las acciones de control pueden ser muy agresivas.
+    \item No se consideran restricciones en actuadores.
+    \item El diseno de observadores no tiene en cuenta el ruido.
+\end{itemize}
+
+El control optimo y el filtro de Kalman resuelven estos problemas mediante formulaciones de optimizacion.
+
+\subsection{Regulador Cuadratico Lineal (LQR)}
+
+El LQR minimiza un indice de coste que penaliza tanto el error de estados como el esfuerzo de control \cite{ogata}:
+
+\begin{equation}
+J = \int_0^\infty \left( x^T Q_x x + x_i^T Q_i x_i + u^T R u \right) dt
+\end{equation}
+
+donde:
+\begin{itemize}
+    \item $Q_x \geq 0$ penaliza la desviacion de los estados
+    \item $Q_i \geq 0$ penaliza el error integral (para seguimiento)
+    \item $R > 0$ penaliza el esfuerzo de control
+\end{itemize}
+
+La matriz $Q$ del sistema aumentado tiene la forma:
+\begin{equation}
+Q = \begin{bmatrix} Q_x & 0 \\ 0 & Q_i \end{bmatrix}
+\end{equation}
+
+\textbf{Interpretacion:}
+\begin{itemize}
+    \item $Q$ grande $\rightarrow$ respuesta rapida, control agresivo
+    \item $R$ grande $\rightarrow$ respuesta lenta, control suave
+\end{itemize}
+
+En MATLAB, la funcion \texttt{lqi} resuelve el problema LQR con accion integral:
+
+\begin{lstlisting}[caption={Diseno LQR con accion integral}]
+K = lqi(ss(A, B, C, D), Q, R);
+\end{lstlisting}
+
+\subsection{Filtro de Kalman}
+
+El Filtro de Kalman es el estimador optimo para sistemas lineales con ruido gaussiano \cite{friedland}:
+
+\begin{align}
+\dot{x} &= Ax + Bu + Gw \quad \text{(ruido de proceso)} \\
+y &= Cx + Du + v \quad \text{(ruido de medicion)}
+\end{align}
+
+donde $w$ y $v$ son ruidos blancos gaussianos con covarianzas $Q$ y $R$ respectivamente.
+
+\textbf{Interpretacion de las matrices de covarianza:}
+\begin{itemize}
+    \item $R >> Q$: Confiamos mas en el modelo que en el sensor
+    \item $Q >> R$: Confiamos mas en el sensor que en el modelo
+    \item $R$ grande: Convergencia lenta del observador
+\end{itemize}
+
+En MATLAB, la funcion \texttt{kalman} disena el filtro:
+
+\begin{lstlisting}[caption={Diseno del Filtro de Kalman}]
+[kalmf, L] = kalman(ss(A, [B, G], C, [D, H]), Q, R);
+\end{lstlisting}
+
+\subsection{LQG Tracker}
+
+La combinacion del controlador LQR y el Filtro de Kalman se conoce como control LQG (Linear Quadratic Gaussian). MATLAB proporciona la funcion \texttt{lqgtrack} para crear un controlador compacto:
+
+\begin{lstlisting}[caption={Creacion del LQG Tracker}]
+CTRL = lqgtrack(kalmf, K);
+\end{lstlisting}
+
+% ============================================
+\section{Ejercicio 1: LQR con Accion Integral}
+\label{sec:p6_ejercicio1}
+% ============================================
+
+\subsection{Verificacion de Controlabilidad}
+
+\begin{lstlisting}[caption={Verificacion de controlabilidad}]
+Co = ctrb(A, B);
+rank_Co = rank(Co);
+fprintf('Rango de controlabilidad: %d\n', rank_Co);
+\end{lstlisting}
+
+\textbf{Resultado:} El sistema es \textbf{CONTROLABLE}.
+
+\subsection{Definicion de Matrices de Ponderacion}
+
+\begin{lstlisting}[caption={Matrices Q y R para LQR}]
+% Matriz Qx para estados
+Qx = diag([100, 10]);  % Penaliza mas la posicion
+
+% Qi para accion integral
+Qi = 500;
+
+% Matriz Q completa
+Q = blkdiag(Qx, Qi);
+
+% Matriz R
+R = 1;
+\end{lstlisting}
+
+\subsection{Diseno del Controlador LQR}
+
+\begin{lstlisting}[caption={Calculo de ganancias LQR}]
+[K, S, e] = lqi(sys, Q, R);
+Kx = K(1:n);    % Ganancias de estados
+Ki = K(n+1);    % Ganancia integral
+\end{lstlisting}
+
+\subsection{Comparacion de Sintonizaciones}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../6.LQRyKalman/resultados/fig_comparacion_lqr.png}
+    \caption{Comparacion de diferentes configuraciones LQR.}
+    \label{fig:comparacion_lqr}
+\end{figure}
+
+\textbf{Observaciones:}
+\begin{itemize}
+    \item $Q$ alto produce respuesta rapida pero control agresivo.
+    \item $R$ alto produce respuesta suave pero mas lenta.
+    \item El diseno nominal ($Q$ medio, $R=1$) ofrece buen compromiso.
+\end{itemize}
+
+% ============================================
+\section{Ejercicio 2: Filtro de Kalman}
+\label{sec:p6_ejercicio2}
+% ============================================
+
+\subsection{Verificacion de Observabilidad}
+
+\begin{lstlisting}[caption={Verificacion de observabilidad}]
+Ob = obsv(A, C);
+rank_Ob = rank(Ob);
+fprintf('Rango de observabilidad: %d\n', rank_Ob);
+\end{lstlisting}
+
+\textbf{Resultado:} El sistema es \textbf{OBSERVABLE}.
+
+\subsection{Definicion de Matrices de Covarianza}
+
+\begin{lstlisting}[caption={Matrices de covarianza para Kalman}]
+% Ruido de proceso (incertidumbre del modelo)
+Q_kalman = 0.01 * eye(n);
+
+% Ruido de medicion
+R_kalman = 0.0005;  % Consistente con Band-Limited White Noise
+\end{lstlisting}
+
+\subsection{Diseno del Filtro de Kalman}
+
+\begin{lstlisting}[caption={Calculo de ganancia del Filtro de Kalman}]
+G = eye(n);  % Ruido afecta directamente a estados
+H = zeros(1, n);  % Sin efecto directo en salida
+
+sys_noise = ss(A, [B, G], C, [D, H]);
+[kalmf, L, P] = kalman(sys_noise, Q_kalman, R_kalman);
+\end{lstlisting}
+
+\subsection{Comparacion de Configuraciones}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../6.LQRyKalman/resultados/fig_comparacion_kalman.png}
+    \caption{Comparacion de diferentes configuraciones del Filtro de Kalman.}
+    \label{fig:comparacion_kalman}
+\end{figure}
+
+\textbf{Observaciones:}
+\begin{itemize}
+    \item $Q << R$: El observador converge lentamente (confiar en modelo).
+    \item $Q >> R$: El observador converge rapidamente pero es sensible al ruido.
+    \item La configuracion equilibrada ofrece buen compromiso.
+\end{itemize}
+
+% ============================================
+\section{Ejercicio 3: LQG Tracker con Perturbaciones}
+\label{sec:p6_ejercicio3}
+% ============================================
+
+\subsection{Construccion del LQG Tracker}
+
+\begin{lstlisting}[caption={Creacion del LQG Tracker}]
+% Sistema con ruido de proceso
+sys_for_kalman = ss(A, [B, G], C, [D, H]);
+[kalmf_track, L_track] = kalman(sys_for_kalman, Q_kalman, R_kalman);
+
+% Crear LQG Tracker
+CTRL = lqgtrack(kalmf_track, K);
+\end{lstlisting}
+
+\subsection{Configuracion de la Simulacion}
+
+Segun el enunciado, la simulacion incluye:
+
+\begin{itemize}
+    \item \textbf{Referencia:} Escalon de 0 a 1 en $t=1$ s
+    \item \textbf{Perturbacion:} Onda sinusoidal con amplitud 0.2, fase $\pi/2$, retardo de 25 s
+    \item \textbf{Ruido:} Band-Limited White Noise con potencia 0.0005 y $T_s = 0.01$
+\end{itemize}
+
+\subsection{Respuesta a Diferentes Frecuencias de Perturbacion}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../6.LQRyKalman/resultados/fig_lqg_perturbaciones.png}
+    \caption{Respuesta del sistema LQG ante perturbaciones de diferentes frecuencias.}
+    \label{fig:lqg_perturbaciones}
+\end{figure}
+
+\subsection{Analisis Detallado}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../6.LQRyKalman/resultados/fig_lqg_analisis_detallado.png}
+    \caption{Analisis detallado para frecuencias 0, 0.25 y 0.5 rad/s.}
+    \label{fig:lqg_analisis_detallado}
+\end{figure}
+
+\textbf{Observaciones:}
+\begin{itemize}
+    \item Sin perturbacion ($\omega = 0$): seguimiento perfecto.
+    \item Frecuencias bajas: el sistema rechaza bien la perturbacion.
+    \item Frecuencias altas: el rechazo disminuye, aparece error oscilante.
+\end{itemize}
+
+% ============================================
+\section{Ejercicio 4: Implementacion en el Bicopter}
+\label{sec:p6_ejercicio4}
+% ============================================
+
+\subsection{Configuracion del LQG Tracker}
+
+Para la implementacion en el bicopter, es importante considerar:
+
+\begin{itemize}
+    \item El bloque LQG Tracker debe ser un \textbf{Resettable Subsystem}.
+    \item Condiciones iniciales del tracker: $[-0.2, -0.2, -0.2]$
+    \item Condiciones iniciales del sistema: $[0, 0]$
+\end{itemize}
+
+\begin{lstlisting}[caption={Condiciones iniciales}]
+x_hat_init = [-0.2; -0.2];  % Estados estimados
+xi_init = -0.2;             % Estado integral
+\end{lstlisting}
+
+\subsection{Resultados de Control}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../6.LQRyKalman/resultados/fig_control_lqg_bicopter.png}
+    \caption{Control LQG del bicopter.}
+    \label{fig:control_lqg_bicopter}
+\end{figure}
+
+% ============================================
+\section{Resultados y Discusion}
+% ============================================
+
+\subsection{Parametros del Controlador LQR}
+
+\begin{table}[H]
+    \centering
+    \caption{Matrices y ganancias del LQR}
+    \label{tab:parametros_lqr}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Parametro} & \textbf{Valor} \\
+        \midrule
+        $Q_x$ & $\text{diag}([100, 10])$ \\
+        $Q_i$ & 500 \\
+        $R$ & 1 \\
+        $K$ & $[-7.965, \quad 4.303, \quad -22.36]$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Parametros del Filtro de Kalman}
+
+\begin{table}[H]
+    \centering
+    \caption{Matrices y ganancia del Filtro de Kalman}
+    \label{tab:parametros_kalman}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Parametro} & \textbf{Valor} \\
+        \midrule
+        $Q$ (proceso) & $0.01 \cdot I_2$ \\
+        $R$ (medicion) & 0.0005 \\
+        $L$ & $[-0.1474; \quad 0.8798]^T$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Metricas de Rendimiento}
+
+\begin{table}[H]
+    \centering
+    \caption{Metricas del control LQG}
+    \label{tab:metricas_lqg}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Metrica} & \textbf{Valor} \\
+        \midrule
+        RMSE & 0.335 rad \\
+        Error maximo & 1.094 rad \\
+        IAE & 13.30 \\
+        Energia de control & 22.88 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Comparacion con Metodos Anteriores}
+
+\begin{table}[H]
+    \centering
+    \caption{Comparacion de metodos de control}
+    \label{tab:comparacion_metodos}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Metodo} & \textbf{RMSE [rad]} & \textbf{Ventajas} & \textbf{Desventajas} \\
+        \midrule
+        PID clasico & 0.185 & Simple & Diseño por lugar raices \\
+        Espacio de estados & 0.249 & Multivariable, observador & Asignacion de polos \\
+        LQG & 0.335 & Optimo, mayor complejidad & Requiere sintonia de Q,R \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% ============================================
+\section{Conclusiones}
+% ============================================
+
+En esta practica se ha demostrado:
+
+\begin{enumerate}
+    \item El LQR proporciona un metodo sistematico para disenar controladores con compromiso optimo entre rendimiento y esfuerzo de control.
+    
+    \item Las matrices $Q$ y $R$ permiten ajustar el comportamiento del sistema de forma intuitiva:
+    \begin{itemize}
+        \item $Q/R$ alto $\rightarrow$ respuesta rapida
+        \item $Q/R$ bajo $\rightarrow$ control suave
+    \end{itemize}
+    
+    \item El Filtro de Kalman es el estimador optimo para sistemas con ruido gaussiano, con las matrices de covarianza controlando el equilibrio entre confianza en el modelo y en las mediciones.
+    
+    \item La combinacion LQG (LQR + Kalman) proporciona un controlador robusto ante ruido de medicion y perturbaciones.
+    
+    \item El sistema rechaza eficientemente perturbaciones de baja frecuencia, pero el rechazo disminuye para frecuencias cercanas al ancho de banda del sistema.
+    
+    \item La implementacion en el bicopter demuestra que el control LQG es viable para aplicaciones practicas.
+\end{enumerate}
+
+El control LQG representa la culminacion del control lineal optimo y sienta las bases para tecnicas mas avanzadas como $H_\infty$ y control predictivo \cite{skogestad}.

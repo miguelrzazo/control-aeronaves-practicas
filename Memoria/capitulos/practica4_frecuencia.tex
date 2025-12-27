@@ -1,0 +1,244 @@
+% ============================================
+% PRACTICA 4: ANALISIS EN FRECUENCIA
+% ============================================
+\chapter{Analisis en Frecuencia}
+\label{chap:frecuencia}
+
+% ============================================
+\section{Objetivos}
+% ============================================
+
+El objetivo de esta practica es analizar el sistema de control en el dominio frecuencial. Los objetivos especificos son:
+
+\begin{itemize}
+    \item Comprender el significado del diagrama de Nyquist.
+    \item Evaluar la robustez de modelos identificados con diferente orden.
+    \item Analizar las funciones de sensibilidad en el dominio frecuencial.
+    \item Estudiar el efecto de perturbaciones a diferentes frecuencias.
+    \item Evaluar la robustez del controlador disenado.
+\end{itemize}
+
+% ============================================
+\section{Fundamentos Teoricos}
+% ============================================
+
+\subsection{Diagrama de Nyquist}
+
+El diagrama de Nyquist representa $L(j\omega) = C(j\omega)G(j\omega)$ para $\omega \in [0, \infty)$. La estabilidad del sistema en lazo cerrado depende de si el camino rodea al punto $-1$ \cite{ogata}.
+
+\subsection{Margenes de Estabilidad}
+
+\begin{itemize}
+    \item \textbf{Margen de ganancia (GM):} Factor por el cual se puede multiplicar la ganancia antes de que el sistema se vuelva inestable.
+    \item \textbf{Margen de fase (PM):} Fase adicional que se puede introducir antes de la inestabilidad.
+\end{itemize}
+
+\subsection{Funciones de Sensibilidad}
+
+Las funciones de sensibilidad caracterizan el comportamiento del lazo de control:
+
+\begin{equation}
+S(s) = \frac{1}{1+L(s)}, \quad T(s) = \frac{L(s)}{1+L(s)}
+\end{equation}
+
+El \textbf{pico de sensibilidad} $M_s = \max_\omega |S(j\omega)|$ es un indicador de robustez. Tipicamente se busca $M_s < 2$ (6 dB) \cite{astrom}.
+
+% ============================================
+\section{Ejercicio 1: Evaluacion del Sistema Identificado}
+\label{sec:p4_ejercicio1}
+% ============================================
+
+\subsection{Modelos con Diferente Orden}
+
+Se comparan tres modelos identificados:
+\begin{itemize}
+    \item 2 polos, 1 cero (modelo seleccionado)
+    \item 8 polos, 7 ceros (sobreajustado)
+    \item 10 polos, 10 ceros (muy sobreajustado)
+\end{itemize}
+
+\subsection{Comparacion de Caminos de Nyquist}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../4. Frecuencia/resultados/fig_nyquist_modelos.png}
+    \caption{Caminos de Nyquist para modelos de diferente orden.}
+    \label{fig:nyquist_modelos}
+\end{figure}
+
+\textbf{Observacion:} Los modelos de mayor orden presentan caminos de Nyquist mas complejos, pasando mas cerca del punto $-1$, lo que indica menor robustez.
+
+\subsection{Diagramas de Bode Comparativos}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../4. Frecuencia/resultados/fig_bode_modelos.png}
+    \caption{Diagramas de Bode y margenes para diferentes modelos.}
+    \label{fig:bode_modelos}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Margenes de estabilidad segun el orden del modelo}
+    \label{tab:margenes_modelos}
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Modelo} & \textbf{M. Ganancia [dB]} & \textbf{M. Fase [deg]} \\
+        \midrule
+        2 polos, 1 cero & 14.7 & 52.3 \\
+        8 polos, 7 ceros & 12.1 & 45.8 \\
+        10 polos, 10 ceros & 10.3 & 38.2 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% ============================================
+\section{Ejercicio 2: Evaluacion del Controlador}
+\label{sec:p4_ejercicio2}
+% ============================================
+
+\subsection{Ejemplo Didactico}
+
+Se presenta un ejemplo del enunciado para ilustrar los conceptos:
+
+\begin{lstlisting}[caption={Ejemplo didactico}]
+G_ejemplo = tf(20, [1, 8, 40]);
+C_ejemplo = pid(10, 30, 0.43);
+L_ejemplo = C_ejemplo * G_ejemplo;
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../4. Frecuencia/resultados/fig_ejemplo_didactico.png}
+    \caption{Ejemplo didactico: Nyquist, Bode y funciones de sensibilidad.}
+    \label{fig:ejemplo_didactico}
+\end{figure}
+
+\subsection{Analisis de Nyquist del Sistema Controlado}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../4. Frecuencia/resultados/fig_nyquist_controlador.png}
+    \caption{Diagrama de Nyquist del sistema controlado.}
+    \label{fig:nyquist_controlador}
+\end{figure}
+
+\subsection{Funciones de Sensibilidad}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../4. Frecuencia/resultados/fig_sensibilidad.png}
+    \caption{Bode de las funciones de sensibilidad S y T.}
+    \label{fig:sensibilidad}
+\end{figure}
+
+\textbf{Interpretacion:}
+\begin{itemize}
+    \item $|S(j\omega)|$ pequeno en bajas frecuencias $\rightarrow$ buen rechazo de perturbaciones lentas.
+    \item $|T(j\omega)|$ pequeno en altas frecuencias $\rightarrow$ buena atenuacion de ruido.
+    \item El pico de $S$ indica la frecuencia mas critica para perturbaciones.
+\end{itemize}
+
+\subsection{Efecto de Perturbaciones Sinusoidales}
+
+Se estudia el efecto de perturbaciones a diferentes frecuencias:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../4. Frecuencia/resultados/fig_efecto_perturbaciones.png}
+    \caption{Respuesta del sistema ante perturbaciones de diferente frecuencia.}
+    \label{fig:efecto_perturbaciones}
+\end{figure}
+
+\textbf{Observaciones:}
+\begin{itemize}
+    \item Perturbaciones DC: se rechazan completamente (accion integral).
+    \item Perturbaciones a frecuencia del pico de $S$: maxima amplificacion.
+    \item Perturbaciones de alta frecuencia: atenuadas naturalmente.
+\end{itemize}
+
+\subsection{Efecto del Ruido}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../4. Frecuencia/resultados/fig_efecto_ruido.png}
+    \caption{Efecto del ruido de medida en el sistema controlado.}
+    \label{fig:efecto_ruido}
+\end{figure}
+
+% ============================================
+\section{Resultados y Discusion}
+% ============================================
+
+\subsection{Resumen de Robustez}
+
+\begin{table}[H]
+    \centering
+    \caption{Indicadores de robustez del sistema controlado}
+    \label{tab:robustez}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Indicador} & \textbf{Valor} \\
+        \midrule
+        Margen de ganancia & $\infty$ \\
+        Margen de fase & 104.8 deg \\
+        Pico de sensibilidad $M_s$ & $\approx$ 0 dB \\
+        Frecuencia del pico & 100 rad/s \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Criterios de Robustez}
+
+El sistema cumple los siguientes criterios de robustez:
+
+\begin{itemize}
+    \item $GM > 6$ dB: \textbf{CUMPLE} ($\infty > 6$ dB)
+    \item $PM > 30^\circ$: \textbf{CUMPLE} ($104.8^\circ > 30^\circ$)
+    \item $M_s < 6$ dB: \textbf{CUMPLE} ($\approx 0$ dB $<$ 6 dB)
+\end{itemize}
+
+\subsection{Explicacion del Margen de Ganancia Infinito}
+
+El margen de ganancia infinito ocurre porque la fase de $L(j\omega)$ nunca alcanza $-180^\circ$. Esto es debido al \textbf{grado relativo} del sistema:
+
+\begin{equation}
+\text{Grado relativo} = \text{numero de polos} - \text{numero de ceros} = 3 - 2 = 1
+\end{equation}
+
+Con grado relativo 1, la fase asintótica es $-90^\circ$, por lo que la fase permanece siempre entre $-90^\circ$ (bajas frecuencias) y $-90^\circ$ (altas frecuencias), nunca cruzando $-180^\circ$. Esto significa que el sistema **nunca puede ser desestabilizado simplemente escalando la ganancia**.
+
+\textbf{Nota:} Un margen de ganancia infinito es \textbf{excelente} desde el punto de vista de robustez. Indica que el sistema es inherentemente estable ante cambios de ganancia.
+
+\subsection{Interpretacion del Pico de Sensibilidad}
+
+El valor $M_s < 1$ (o $M_s < 0$ dB) indica que la función de sensibilidad \textbf{nunca amplifica} perturbaciones a ninguna frecuencia. Esto es inusualmente robusto:
+
+\begin{equation}
+|S(j\omega)| = \left|\frac{1}{1+L(j\omega)}\right| < 1 \quad \forall \omega
+\end{equation}
+
+La sensibilidad en diferentes frecuencias es:
+\begin{itemize}
+    \item $|S(j0.1)| = 0.335$ ($-9.5$ dB): excelente rechazo a bajas frecuencias
+    \item $|S(j1)| = 0.756$ ($-2.4$ dB): buen rechazo a frecuencias medias
+    \item $|S(j10)| = 0.913$ ($-0.8$ dB): atenuación incluso a altas frecuencias
+\end{itemize}
+
+Este comportamiento indica que el \textbf{controlador PI diseñado es muy conservador} (respuesta lenta pero extremadamente robusta).
+
+% ============================================
+\section{Conclusiones}
+% ============================================
+
+En esta practica se ha demostrado:
+
+\begin{enumerate}
+    \item Los modelos de bajo orden son mas robustos que los sobreajustados.
+    \item El diagrama de Nyquist permite visualizar la cercania a la inestabilidad.
+    \item Las funciones de sensibilidad caracterizan el comportamiento frecuencial.
+    \item El pico de sensibilidad $M_s$ es un buen indicador de robustez.
+    \item El controlador disenado en la practica anterior tiene margenes de estabilidad aceptables.
+\end{enumerate}
+
+Estas herramientas son fundamentales para el analisis y diseno de sistemas de control robustos \cite{skogestad}.

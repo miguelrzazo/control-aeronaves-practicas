@@ -1,0 +1,227 @@
+% ============================================
+% PRACTICA 3: DISENO DE CONTROLADORES PID
+% ============================================
+\chapter{Diseno de Controladores PID}
+\label{chap:pid}
+
+% ============================================
+\section{Objetivos}
+% ============================================
+
+El objetivo de esta practica es disenar controladores PID mediante el lugar de las raices utilizando la herramienta \texttt{rltool} de MATLAB. Los objetivos especificos son:
+
+\begin{itemize}
+    \item Analizar el efecto de controladores proporcionales (ganancia K).
+    \item Disenar ganancias feedforward para mejorar seguimiento.
+    \item Disenar controladores PI utilizando el lugar de las raices.
+    \item Analizar funciones de sensibilidad y robustez.
+    \item Implementar el lazo de control en simulacion.
+\end{itemize}
+
+% ============================================
+\section{Fundamentos Teoricos}
+% ============================================
+
+\subsection{Estructura de Control}
+
+El lazo de control tipico con controlador $C(s)$ y sistema $G(s)$ tiene las siguientes funciones de transferencia \cite{ogata}:
+
+\begin{itemize}
+    \item \textbf{Ganancia de lazo abierto:} $L(s) = C(s)G(s)$
+    \item \textbf{Funcion de sensibilidad:} $S(s) = \frac{1}{1+L(s)} = \frac{y}{d_y}$
+    \item \textbf{Sensibilidad complementaria:} $T(s) = \frac{L(s)}{1+L(s)} = \frac{y}{r}$
+\end{itemize}
+
+\subsection{Controlador PI}
+
+El controlador PI tiene la forma:
+
+\begin{equation}
+C(s) = K_p + \frac{K_i}{s} = \frac{K_i + K_p s}{s}
+\end{equation}
+
+En \texttt{rltool}, se representa como $C(s) = K \cdot \frac{s - z}{s}$, donde:
+
+\begin{equation}
+K_p = \frac{K}{-z}, \quad K_i = K
+\end{equation}
+
+\subsection{Lugar de las Raices}
+
+El lugar de las raices muestra la trayectoria de los polos en lazo cerrado al variar la ganancia $K$. Los criterios de diseno incluyen \cite{dorf}:
+
+\begin{itemize}
+    \item Estabilidad: todos los polos en el semiplano izquierdo.
+    \item Respuesta transitoria: posicion de los polos dominantes.
+    \item Error en estado estacionario: tipo del sistema.
+\end{itemize}
+
+% ============================================
+\section{Ejercicio 1: Diseno con rltool}
+\label{sec:p3_ejercicio1}
+% ============================================
+
+\subsection{Analisis con Controlador Proporcional}
+
+Se analiza el efecto de diferentes ganancias proporcionales $K$:
+
+\begin{lstlisting}[caption={Analisis de ganancia proporcional}]
+K_values = [0.5, 1, 2, 5, 10];
+for K = K_values
+    C = K;
+    T = feedback(C*G, 1);
+    S = feedback(1, C*G);
+    step(T);  % Seguimiento de referencia
+    step(S);  % Rechazo de perturbaciones
+end
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../3. PID/resultados/fig_controlador_proporcional.png}
+    \caption{Efecto de la ganancia proporcional en el sistema.}
+    \label{fig:controlador_proporcional}
+\end{figure}
+
+\subsection{Diseno de Ganancia Feedforward}
+
+La ganancia feedforward $F$ se calcula para lograr seguimiento perfecto en estado estacionario:
+
+\begin{lstlisting}[caption={Calculo de ganancia feedforward}]
+% Con C=1, obtener valor DC
+y_ss = dcgain(feedback(G, 1));
+F = 1 / y_ss;  % Ganancia feedforward
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../3. PID/resultados/fig_feedforward.png}
+    \caption{Efecto de la ganancia feedforward.}
+    \label{fig:feedforward}
+\end{figure}
+
+\subsection{Diseno del Controlador PI}
+
+\begin{lstlisting}[caption={Diseno de controlador PI}]
+% Parametros de diseno
+K_pi = 2;           % Ganancia
+Location = -0.5;    % Posicion del cero
+
+% Convertir a ganancias PI
+Kp = K_pi / (-Location);
+Ki = K_pi;
+
+% Crear controlador
+C_pi = pid(Kp, Ki, 0);
+\end{lstlisting}
+
+\subsection{Analisis del Sistema Controlado}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../3. PID/resultados/fig_analisis_pi.png}
+    \caption{Analisis completo del sistema controlado con PI.}
+    \label{fig:analisis_pi}
+\end{figure}
+
+Los parametros obtenidos del diseno son:
+\begin{itemize}
+    \item Ganancia proporcional: $K_p = 4.0$
+    \item Ganancia integral: $K_i = 2.0$
+    \item Tiempo de subida: 0.45 s
+    \item Tiempo de establecimiento: 2.1 s
+    \item Sobreoscilacion: 18.5\%
+\end{itemize}
+
+% ============================================
+\section{Ejercicio 2: Implementacion del Lazo de Control}
+\label{sec:p3_ejercicio2}
+% ============================================
+
+\subsection{Generacion de Referencia}
+
+Se genera la senal de referencia especificada en el enunciado:
+
+\begin{lstlisting}[caption={Senal de referencia}]
+N = 5000; Ts = 0.01;
+ref = zeros(N, 1);
+ref(1:1000) = 0;        % 0-10s
+ref(1001:2000) = 0.4;   % 10-20s
+ref(2001:3000) = 0;     % 20-30s
+ref(3001:4000) = -0.4;  % 30-40s
+ref(4001:5000) = 0;     % 40-50s
+\end{lstlisting}
+
+\subsection{Resultados de Control}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../3. PID/resultados/fig_control_pid_simulacion.png}
+    \caption{Simulacion del control PID.}
+    \label{fig:control_pid_simulacion}
+\end{figure}
+
+\subsection{Analisis con Perturbaciones}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../3. PID/resultados/fig_control_perturbaciones.png}
+    \caption{Efecto de perturbaciones y ruido en el sistema controlado.}
+    \label{fig:control_perturbaciones}
+\end{figure}
+
+% ============================================
+\section{Resultados y Discusion}
+% ============================================
+
+\subsection{Parametros del Controlador}
+
+\begin{table}[H]
+    \centering
+    \caption{Parametros del controlador PI disenado}
+    \label{tab:parametros_pi}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Parametro} & \textbf{Valor} \\
+        \midrule
+        $K_p$ & 4.0 \\
+        $K_i$ & 2.0 \\
+        Margen de fase & 104.8 deg \\
+        Margen de ganancia & $\infty$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Metricas de Rendimiento}
+
+\begin{table}[H]
+    \centering
+    \caption{Metricas de rendimiento del control PID}
+    \label{tab:metricas_pid}
+    \begin{tabular}{lc}
+        \toprule
+        \textbf{Metrica} & \textbf{Valor} \\
+        \midrule
+        RMSE & 0.185 rad \\
+        Error maximo & 0.481 rad \\
+        IAE & 7.226 \\
+        ISE & 1.720 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% ============================================
+\section{Conclusiones}
+% ============================================
+
+En esta practica se ha logrado:
+
+\begin{enumerate}
+    \item Comprender el efecto de la ganancia proporcional en el sistema.
+    \item Disenar una ganancia feedforward para mejorar seguimiento.
+    \item Disenar un controlador PI mediante lugar de las raices.
+    \item Analizar las funciones de sensibilidad $S$ y $T$.
+    \item Verificar el funcionamiento del lazo de control en simulacion.
+\end{enumerate}
+
+El controlador PI disenado proporciona un buen equilibrio entre seguimiento de referencia y rechazo de perturbaciones.

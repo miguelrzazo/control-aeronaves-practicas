@@ -1,0 +1,43 @@
+# Directorios con punto inicial
+.*
+!.gitignore
+
+# Archivos auxiliares de LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+
+# PDFs excepto memoria y guia de completitud
+*.pdf
+!Memoria/main.pdf
+!Memoria/GUIA_MANUAL_COMPLETITUD.pdf
+
+# Archivos temporales de MATLAB
+*.asv
+*.m~
+
+# Archivos temporales del sistema
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Archivos de compilación
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.dylib

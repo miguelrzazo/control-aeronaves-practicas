@@ -1,0 +1,216 @@
+%%% Documento tipo para prácticas de Control de Aeronaves
+%%% Basado en la plantilla TFM de la Escuela de Ingenierías
+
+% Tipo de documento:
+\documentclass[12pt,a4paper,onecolumn,oneside]{report}
+\newcommand{\mychapter}[2]{
+        \setcounter{chapter}{#1}
+        \setcounter{section}{0}
+        \chapter*{#2}
+        \addcontentsline{toc}{chapter}{#2}
+}
+
+% Opcional: Tamaño personalizado para los márgenes:
+\usepackage[a4paper, top=3cm, bottom=3cm, left=3cm, right=3cm]{geometry}
+
+\usepackage[utf8]{inputenc} % Codificación UTF-8.
+\usepackage[T1]{fontenc}    % Para usar caracteres con tilde.
+\usepackage[spanish,es-tabla]{babel} % Escritura en castellano.
+\usepackage{eurosym}  % Para el símbolo del EURO (€).
+\usepackage{graphicx} % Paquete de imágenes, para introducir figuras.
+\DeclareGraphicsExtensions{.pdf,.png,.jpg}
+\usepackage[usenames,dvipsnames]{color} % Texto en colores.
+\usepackage{xcolor}   % Extra colors.
+\usepackage{url}      % Para escritura de URLs.
+\usepackage[breaklinks]{hyperref} % Hiperreferencias.
+\usepackage{amsmath,amssymb} % Para los símbolos matemáticos.
+\usepackage{cite}     % Para las citas de referencias (crea el superíndice).
+\usepackage{listings} % Para coloreado de código fuente.
+\usepackage{verbatim} % Para textos tipo consola y otros formatos.
+\usepackage{fancyvrb} % Más opciones de verbatim.
+\usepackage{parskip}  % OPCIONAL: Separa los párrafos con una línea en blanco.
+\setlength{\parindent}{15pt} % Sangría de párrafos estándar (15 puntos).
+\usepackage[export]{adjustbox}
+\usepackage{caption}  % Para personalizar los pies de foto.
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{siunitx}
+\usepackage{tikz}
+\usepackage{float}
+
+% Opciones del paquete caption para los pies de imágenes y tablas:
+\captionsetup{figurename=Figura, tablename=Tabla, labelsep=colon, labelfont=bf, font=small, justification=centering}
+
+% Para el control de líneas viudas y huérfanas:
+% \usepackage[all]{nowidow}  % Comentado: paquete no disponible en TeX Live básico
+
+% \usepackage[nottoc]{tocbibind}  % Comentado: paquete no disponible en TeX Live básico
+\usepackage{fancyhdr}
+\setlength{\headheight}{13.59999pt}
+
+\setlength{\unitlength}{1 cm} % Unidad de trabajo de medidas.
+
+\renewcommand*{\baselinestretch}{1.25} % Altura del INTERLINEADO.
+\renewcommand{\shorthandsspanish}{}    % Para que corte las palabras según el castellano.
+
+% Propiedades para el PDF generado (METADATOS):
+\newcommand{\authorNames}{Miguel Rosa Zazo}
+\newcommand{\pdftitle}{Prácticas de Control de Aeronaves}
+\hypersetup{
+  pdftitle={\pdftitle},% Título
+  pdfauthor={\authorNames},% Autor
+  pdfsubject={\pdftitle \ - \authorNames},% Asunto
+}
+
+% ============================================
+% CONFIGURACIÓN DE ENCABEZADOS
+% ============================================
+\fancypagestyle{headings}{% Redefine el estilo "headings".
+        \fancyhf{} % Clear all header and footer fields.
+        \lhead{\small \it Memoria de Prácticas. Control  Automático de Aeronaves} 
+        \rhead{\small \it Página \thepage}
+        \renewcommand{\headrulewidth}{1pt}
+}
+
+% ============================================
+% CONFIGURACIÓN DE CÓDIGO MATLAB
+% ============================================
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{matlabgreen}{RGB}{28,172,0}
+\definecolor{matlablilas}{RGB}{170,55,241}
+
+\lstdefinestyle{matlabstyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{matlabgreen},
+    keywordstyle=\color{blue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{matlablilas},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2,
+    language=Matlab,
+    frame=single,
+    rulecolor=\color{black}
+}
+
+\lstset{style=matlabstyle}
+
+% ============================================
+% DOCUMENTO
+% ============================================
+\begin{document}
+
+% Página de TÍTULO (portada):
+\begin{titlepage}
+
+\begin{picture}(0,0)
+\put(-2,-1){\includegraphics[height=3cm]{figuras/ule.jpg}}
+\put(13,-1){\includegraphics[width=3cm]{figuras/escudo-ingenierias.png}}
+\end{picture}
+
+\begin{center}
+\textbf{{\Large \bf Escuela de Ingenierías I.I.}}\\[2.5cm]
+\textbf{{\Large \bf Industrial, Informática y Aeroespacial}}\\[2.5cm]
+{\Large \bf MÁSTER UNIVERSITARIO EN INGENIERÍA AERONÁUTICA}\\[2.5cm]
+{\Large Control Automático de Aeronaves}\\[2.5cm]
+{\Large \textbf{Memoria de Prácticas}\\[1.5cm]}
+\end{center}
+
+\begin{flushright}
+{\bf Autor: Miguel Rosa Zazo}\\[0.5cm]
+{\bf Diciembre 2025 }\\[1.4cm]
+\end{flushright}
+
+\end{titlepage}
+
+\newpage
+\pagestyle{plain}
+
+\renewcommand{\thepage}{\roman{page}}
+\setcounter{page}{1}
+
+% Página con el ÍNDICE GENERAL
+\tableofcontents
+
+% Página con el ÍNDICE DE FIGURAS
+\listoffigures
+
+% Página con el ÍNDICE DE TABLAS
+\listoftables
+
+%%%% Inicio de los CAPÍTULOS %%%%
+\newpage
+\renewcommand{\thepage}{\arabic{page}}
+\setcounter{page}{1}
+\pagestyle{headings}
+
+% ============================================
+% INTRODUCCIÓN GENERAL
+% ============================================
+\mychapter{0}{Introducción General}
+\label{chap:intro}
+
+El código fuente y la memoria completa de estas prácticas están disponibles en el repositorio de GitHub: \url{https://github.com/miguelrosa/control-aeronaves-practicas}
+
+Este documento recoge las memorias de las prácticas realizadas en la asignatura de Control de Aeronaves. El objetivo principal es el diseño e implementación de un sistema de control para un bicóptero de laboratorio.
+
+El sistema bicóptero consiste en una plataforma experimental con dos motores y hélices montados en brazos opuestos, capaz de rotar sobre un eje vertical. El control se realiza mediante comunicación WiFi desde MATLAB, lo que permite implementar y probar diferentes estrategias de control.
+
+Las prácticas se estructuran de la siguiente manera:
+
+\begin{enumerate}
+    \item \textbf{Práctica 1 - Comunicaciones:} Establecimiento de la comunicación entre MATLAB y el bicóptero mediante protocolo TCP/IP.
+    \item \textbf{Práctica 2 - Identificación:} Identificación del modelo dinámico del sistema mediante técnicas de respuesta en frecuencia.
+    \item \textbf{Práctica 3 - Control PID:} Diseño de controladores PID mediante lugar de las raíces.
+    \item \textbf{Práctica 4 - Control en Frecuencia:} Diseño de controladores mediante técnicas frecuenciales (Bode, Nyquist).
+    \item \textbf{Práctica 5 - Espacio de Estados:} Diseño de controladores mediante realimentación de estados con observador.
+    \item \textbf{Práctica 6 - LQR y Filtro de Kalman:} Diseño de controladores óptimos LQR y observadores mediante Filtro de Kalman.
+    \item \textbf{Práctica 7 - Sistemas Discretos:} Fundamentos del control discreto.
+\end{enumerate}
+
+\textbf{Nota importante:} Todas las prácticas se han realizado utilizando el simulador Simulink del bicóptero (\texttt{BiCopter.slx}) en lugar del hardware físico, lo que permite desarrollar y validar controladores en un entorno seguro y reproducible. Los resultados obtenidos son válidos para el sistema simulado y pueden extrapolarse al sistema real con las consideraciones apropiadas de implementación digital.
+
+% ============================================
+% PRÁCTICAS
+% ============================================
+
+% Práctica 1: Comunicaciones
+\input{capitulos/practica1_comunicaciones}
+
+% Práctica 2: Identificación
+\input{capitulos/practica2_identificacion}
+
+% Práctica 3: Control PID
+\input{capitulos/practica3_pid}
+
+% Práctica 4: Control en Frecuencia
+\input{capitulos/practica4_frecuencia}
+
+% Práctica 5: Espacio de Estados
+\input{capitulos/practica5_espacio_estados}
+
+% Práctica 6: LQR y Filtro de Kalman
+\input{capitulos/practica6_lqr_kalman}
+
+% Práctica 7: Sistemas Discretos
+\input{capitulos/practica7_sistemas_discretos}
+
+% ============================================
+% BIBLIOGRAFÍA
+% ============================================
+\bibliographystyle{unsrt}
+\bibliography{referencias}
+
+\end{document}

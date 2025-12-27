@@ -1,0 +1,215 @@
+% ============================================
+% PRACTICA 7: SISTEMAS DISCRETOS
+% ============================================
+\chapter{Sistemas Discretos}
+\label{chap:sistemas_discretos}
+
+% ============================================
+\section{Objetivos}
+% ============================================
+
+El objetivo de esta práctica es comprender los fundamentos del control discreto y su aplicación al bicóptero. Los objetivos específicos son:
+
+\begin{itemize}
+    \item Analizar el efecto del tiempo de muestreo en la discretización de modelos continuos.
+    \item Estudiar el impacto del muestreo en el comportamiento de controladores.
+    \item Implementar control discreto para el bicóptero.
+\end{itemize}
+
+% ============================================
+\section{Fundamentos Teóricos}
+% ============================================
+
+\subsection{Discretización de Sistemas}
+
+La discretización convierte un sistema continuo en uno discreto mediante muestreo. El método más común es el Zero-Order Hold (ZOH), que mantiene constante el valor entre muestras.
+
+\subsection{Control Discreto}
+
+En control discreto, el controlador se implementa digitalmente, procesando muestras a intervalos regulares. Los algoritmos PID y otros controladores deben adaptarse al dominio discreto.
+
+% ============================================
+\section{Ejercicio 1: Efecto del Tiempo de Muestreo en el Modelo}
+% ============================================
+
+Se discretiza el modelo continuo identificado en la Práctica 2 con diferentes tiempos de muestreo utilizando el método Zero-Order Hold (ZOH):
+
+\begin{equation}
+G(s) = \frac{-0.1193s + 0.6157}{s^2 + 2.021s + 18.17}
+\end{equation}
+
+\subsection{Discretizacion con c2d}
+
+\begin{lstlisting}[caption={Discretizacion del modelo}]
+Ts_values = [0.1, 0.25, 0.5, 2];
+for i = 1:length(Ts_values)
+    Ts = Ts_values(i);
+    Gd = c2d(G, Ts, 'zoh');
+    [z, p, k] = zpkdata(Gd);
+end
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{../7. Sistemas Discretos/resultados/fig_modelo_discreto.png}
+    \caption{Respuestas a escalón para diferentes tiempos de muestreo.}
+    \label{fig:modelo_discreto}
+\end{figure}
+
+\subsection{Polos y Ceros Discretos}
+
+\begin{table}[H]
+    \centering
+    \caption{Polos y ceros del modelo discretizado}
+    \label{tab:polos_discretos}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Ts [s]} & \textbf{Polos} & \textbf{Cero} & \textbf{Observacion} \\
+        \midrule
+        0.10 & $0.827 \pm 0.364j$ & 1.719 & Cero fuera del circulo unidad \\
+        0.25 & $0.396 \pm 0.668j$ & 7.367 & Cero muy alejado \\
+        0.50 & $-0.289 \pm 0.530j$ & -1.737 & Polos en semiplano negativo \\
+        2.00 & $-0.055 \pm 0.121j$ & -0.222 & Muestreo muy lento \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\textbf{Observacion:} A medida que aumenta el tiempo de muestreo, los polos se acercan al origen del plano $z$, lo que indica una perdida de informacion dinamica. Un muestreo excesivamente lento puede causar inestabilidad.
+
+% ============================================
+\section{Ejercicio 2: Efecto del Tiempo de Muestreo en el Controlador}
+% ============================================
+
+Se discretiza el controlador PI continuo ($K_p = 2.6$, $K_i = 19.5$) con diferentes tiempos de muestreo utilizando el metodo de Tustin (aproximacion bilineal).
+
+\subsection{Controlador PI Continuo}
+
+\begin{equation}
+C(s) = K_p + \frac{K_i}{s} = \frac{2.6s + 19.5}{s}
+\end{equation}
+
+\subsection{Discretizacion del Controlador}
+
+\begin{lstlisting}[caption={Discretizacion del controlador PI}]
+Kp = 2.6; Ki = 19.5;
+C = tf([Kp, Ki], [1, 0]);
+
+Ts_pid = [0.01, 0.1, 0.25, 0.5, 1, 2];
+for i = 1:length(Ts_pid)
+    Cd = c2d(C, Ts_pid(i), 'tustin');
+end
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{../7. Sistemas Discretos/resultados/fig_pid_discreto.png}
+    \caption{Respuestas del controlador PID discreto para diferentes $T_s$.}
+    \label{fig:pid_discreto}
+\end{figure}
+
+\textbf{Observacion:} Con tiempos de muestreo pequeños ($T_s < 0.1$ s), el controlador discreto se comporta practicamente igual que el continuo. A medida que aumenta $T_s$, la accion integral se vuelve menos precisa y pueden aparecer oscilaciones.
+
+% ============================================
+\section{Ejercicio 3: Efecto en el Sistema Real}
+% ============================================
+
+Se analiza el lazo cerrado discreto con diferentes tiempos de muestreo para evaluar la estabilidad y el rendimiento.
+
+\subsection{Lazo Cerrado con Ts = 0.1 s}
+
+\begin{lstlisting}[caption={Lazo cerrado discreto}]
+Ts_sim = 0.1;
+Gd_sim = c2d(G, Ts_sim, 'zoh');
+Cd_sim = c2d(C, Ts_sim, 'tustin');
+T_cl = feedback(Cd_sim * Gd_sim, 1);
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{../7. Sistemas Discretos/resultados/fig_lazo_cerrado.png}
+    \caption{Respuesta del lazo cerrado con $T_s = 0.1$ s.}
+    \label{fig:lazo_cerrado}
+\end{figure}
+
+\subsection{Analisis con Ts = 0.75 s}
+
+Se prueba con un tiempo de muestreo critico de $T_s = 0.75$ s:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{../7. Sistemas Discretos/resultados/fig_real_ts075.png}
+    \caption{Respuesta del lazo cerrado con $T_s = 0.75$ s.}
+    \label{fig:real_ts075}
+\end{figure}
+
+\subsection{Analisis de Estabilidad}
+
+\begin{table}[H]
+    \centering
+    \caption{Estabilidad del lazo cerrado segun $T_s$}
+    \label{tab:estabilidad_ts}
+    \begin{tabular}{lcc}
+        \toprule
+        \textbf{Ts [s]} & \textbf{Estable} & \textbf{Observacion} \\
+        \midrule
+        0.01 & Si & Comportamiento casi continuo \\
+        0.10 & Si & Buen rendimiento \\
+        0.50 & Si & Respuesta aceptable \\
+        0.75 & Si & Marginal, mayor sobreoscilacion \\
+        1.00 & Marginal & Oscilaciones sostenidas \\
+        2.00 & No & Sistema inestable \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\textbf{Criterio de Nyquist:} Segun el teorema del muestreo, $T_s$ debe ser al menos $5-10$ veces menor que la constante de tiempo mas rapida del sistema. Para nuestro sistema con $\omega_n \approx 4$ rad/s, el limite teorico es $T_s < \pi/\omega_n \approx 0.78$ s.
+
+% ============================================
+\section{Resultados y Discusion}
+% ============================================
+
+\subsection{Efecto del Muestreo en el Modelo}
+
+La discretizacion del modelo continuo produce los siguientes efectos:
+
+\begin{itemize}
+    \item Los polos se mapean mediante $z = e^{sT_s}$, acercandose al origen para $T_s$ grande.
+    \item Aparecen ceros adicionales debido al retenedor de orden cero (ZOH).
+    \item La respuesta transitoria se degrada con muestreo lento.
+\end{itemize}
+
+\subsection{Efecto del Muestreo en el Controlador}
+
+\begin{itemize}
+    \item La accion integral se implementa como suma acumulativa.
+    \item Tiempos de muestreo grandes introducen retardos efectivos.
+    \item El metodo de Tustin preserva mejor la estabilidad que otras aproximaciones.
+\end{itemize}
+
+\subsection{Recomendaciones de Diseno}
+
+\begin{itemize}
+    \item Para el bicoptero: $T_s \leq 0.1$ s para buen rendimiento.
+    \item Margen de seguridad: usar $T_s$ al menos 10 veces menor que $2\pi/\omega_n$.
+    \item Considerar latencia de comunicacion en sistemas reales.
+\end{itemize}
+
+% ============================================
+\section{Conclusiones}
+% ============================================
+
+En esta practica se ha demostrado:
+
+\begin{enumerate}
+    \item El tiempo de muestreo $T_s$ tiene un impacto critico en la estabilidad y rendimiento del sistema de control discreto.
+
+    \item La discretizacion del modelo continuo mediante ZOH introduce ceros adicionales que pueden afectar la respuesta transitoria.
+
+    \item El controlador PI discretizado mantiene sus propiedades para $T_s$ suficientemente pequeno ($T_s < 0.1$ s para este sistema).
+
+    \item Existe un tiempo de muestreo maximo teorico ($T_s \approx 0.78$ s) por encima del cual el sistema pierde estabilidad.
+
+    \item Para aplicaciones practicas en el bicoptero, se recomienda $T_s \leq 0.05$ s para garantizar buen rendimiento y margenes de estabilidad adecuados.
+\end{enumerate}
+
+El diseno de sistemas de control discreto requiere considerar cuidadosamente el compromiso entre la frecuencia de muestreo (costo computacional) y el rendimiento del control.
